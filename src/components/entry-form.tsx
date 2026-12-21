@@ -1,0 +1,87 @@
+import { useContext, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { ScheduleButton } from '@/components/shift-details';
+import { createThemedStyles, font } from '@/constants/brand';
+import { usePreferences } from '@/preferences';
+import { formatStart, isValidStart, Schedule, shiftTime, status, type Entry } from '@/schedule';
+
+type Props = {
+  day: number;
+  type: Entry['type'];
+  initial?: Entry;
+  submitLabel: string;
+  onSaved: () => void;
+};
+
+export function EntryForm({ day, type, initial, submitLabel, onSaved }: Props) {
+  const { s, palette, layout } = useStyles();
+  const { saveEntry } = useContext(Schedule);
+  const swap = initial?.type === 'swap' ? initial : undefined;
+  const [colleague, setColleague] = useState(swap?.colleague ?? '');
+  const { profile } = usePreferences();
+  const [editedStart, setStart] = useState<string>();
+  const start = editedStart ?? swap?.start ?? profile?.start ?? '';
+  const [note, setNote] = useState(initial?.note ?? '');
+  const [submitted, setSubmitted] = useState(false);
+  const validTime = isValidStart(start);
+  const nameLabel = status(day, type) === 'cover' ? 'Quem você vai cobrir?' : 'Quem vai no seu lugar?';
+
+  function confirm() {
+    if (type === 'swap' && (!colleague.trim() || !validTime)) {
+      setSubmitted(true);
+      return;
+    }
+    saveEntry(day, type === 'dayOff'
+      ? { type, note: note.trim() }
+      : { type, colleague: colleague.trim(), start, note: note.trim() });
+    onSaved();
+  }
+
+  return (
+    <View style={s.form}>
+      {type === 'swap' && (
+        <>
+          <View style={s.field}>
+            <Text style={s.label}>{nameLabel}</Text>
+            <TextInput style={s.input} accessibilityLabel={nameLabel} placeholder="Nome do colega"
+              placeholderTextColor={palette.subtle} autoCapitalize="words" autoCorrect={false}
+              maxLength={80} value={colleague} onChangeText={setColleague} />
+            {submitted && !colleague.trim() && <Text accessibilityRole="alert" style={s.error}>Informe o nome do colega.</Text>}
+          </View>
+          <View style={s.field}>
+            <Text style={s.label}>Início do plantão <Text style={layout.note}>(opcional)</Text></Text>
+            <View style={[layout.row, s.time]}>
+              <TextInput accessibilityLabel="Início do plantão" style={[s.input, s.hour]}
+                placeholder="HH:MM" keyboardType="number-pad" placeholderTextColor={palette.subtle}
+                value={start} onChangeText={text => setStart(formatStart(text))} />
+              <Text style={[layout.note, layout.expand]}>
+                {start && validTime ? shiftTime(start) : 'Plantão de 12 horas'}
+              </Text>
+            </View>
+            {submitted && !validTime && <Text accessibilityRole="alert" style={s.error}>Use um horário entre 00:00 e 23:59.</Text>}
+          </View>
+        </>
+      )}
+      <View style={s.field}>
+        <Text style={s.label}>Observação <Text style={layout.note}>(opcional)</Text></Text>
+        <TextInput accessibilityLabel="Observação" style={[s.input, s.note]} multiline
+          placeholder={type === 'dayOff' ? 'Motivo ou lembrete' : 'O que ficou combinado?'}
+          placeholderTextColor={palette.subtle} value={note} onChangeText={setNote} maxLength={400} />
+      </View>
+      <ScheduleButton label={submitLabel} onPress={confirm} />
+    </View>
+  );
+}
+
+const useStyles = createThemedStyles(palette => StyleSheet.create({
+  form: { gap: 18 },
+  field: { gap: 7 },
+  label: { color: palette.ink, fontSize: 14, fontFamily: font.bold },
+  input: { borderRadius: 12, borderWidth: 1, borderColor: palette.border, color: palette.ink,
+    fontFamily: font.medium, fontSize: 16, paddingHorizontal: 12, paddingVertical: 11, minHeight: 46 },
+  note: { textAlignVertical: 'top', minHeight: 72 },
+  error: { color: palette.pressed, fontFamily: font.semi, fontSize: 13 },
+  time: { gap: 14 },
+  hour: { width: 94, textAlign: 'center' },
+}));
