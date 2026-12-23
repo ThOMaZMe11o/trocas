@@ -14,9 +14,44 @@ type Props = {
   onSaved: () => void;
 };
 
+type SaveProps = Pick<Props, 'day' | 'submitLabel' | 'onSaved'> & {
+  entry: Entry | null;
+  validate?: () => boolean;
+};
+
+export function SaveEntryButton({ day, entry, submitLabel, onSaved, validate }: SaveProps) {
+  const { s } = useStyles();
+  const { saveEntry } = useContext(Schedule);
+  const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle');
+  const saving = state === 'saving';
+
+  async function submit() {
+    if (saving || (validate && !validate())) return;
+    setState('saving');
+    try {
+      await saveEntry(day, entry);
+    } catch {
+      setState('failed');
+      return;
+    }
+    setState('idle');
+    onSaved();
+  }
+
+  return (
+    <>
+      {state === 'failed' && (
+        <Text accessibilityRole="alert" style={s.error}>
+          Não foi possível salvar a alteração. Verifique o espaço e o acesso ao armazenamento e tente novamente.
+        </Text>
+      )}
+      <ScheduleButton disabled={saving} label={saving ? 'Salvando…' : submitLabel} onPress={submit} />
+    </>
+  );
+}
+
 export function EntryForm({ day, type, initial, submitLabel, onSaved }: Props) {
   const { s, palette, layout } = useStyles();
-  const { saveEntry } = useContext(Schedule);
   const swap = initial?.type === 'swap' ? initial : undefined;
   const [colleague, setColleague] = useState(swap?.colleague ?? '');
   const { profile } = usePreferences();
@@ -27,15 +62,13 @@ export function EntryForm({ day, type, initial, submitLabel, onSaved }: Props) {
   const validTime = isValidStart(start);
   const nameLabel = status(day, type) === 'cover' ? 'Quem você vai cobrir?' : 'Quem vai no seu lugar?';
 
-  function confirm() {
-    if (type === 'swap' && (!colleague.trim() || !validTime)) {
-      setSubmitted(true);
-      return;
-    }
-    saveEntry(day, type === 'dayOff'
-      ? { type, note: note.trim() }
-      : { type, colleague: colleague.trim(), start, note: note.trim() });
-    onSaved();
+  const entry: Entry = type === 'dayOff'
+    ? { type, note: note.trim() }
+    : { type, colleague: colleague.trim(), start, note: note.trim() };
+
+  function validate() {
+    setSubmitted(true);
+    return entry.type === 'dayOff' || (!!entry.colleague && validTime);
   }
 
   return (
@@ -69,7 +102,7 @@ export function EntryForm({ day, type, initial, submitLabel, onSaved }: Props) {
           placeholder={type === 'dayOff' ? 'Motivo ou lembrete' : 'O que ficou combinado?'}
           placeholderTextColor={palette.subtle} value={note} onChangeText={setNote} maxLength={400} />
       </View>
-      <ScheduleButton label={submitLabel} onPress={confirm} />
+      <SaveEntryButton day={day} entry={entry} submitLabel={submitLabel} validate={validate} onSaved={onSaved} />
     </View>
   );
 }

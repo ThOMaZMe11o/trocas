@@ -31,17 +31,13 @@ export type Swap = {
 
 export type Entry = Swap | { type: 'dayOff'; note: string };
 
-export const example = new Map<number, Entry>([
-  [dayIndex(2026, 11, 12), { type: 'swap', colleague: 'Marina Costa', start: '07:00', note: 'Troca combinada para o dia 23.' }],
-  [dayIndex(2026, 11, 13), { type: 'swap', colleague: 'Bruno Lima', start: '19:00', note: '' }],
-  [dayIndex(2026, 11, 18), { type: 'swap', colleague: 'Rafael Souza', start: '07:00', note: '' }],
-  [dayIndex(2026, 11, 23), { type: 'swap', colleague: 'Marina Costa', start: '07:00', note: 'Compensação do plantão de 12/12.' }],
-  [dayIndex(2026, 11, 25), { type: 'swap', colleague: 'Rafael Souza', start: '19:00', note: 'Plantão de Natal.' }],
-]);
+export const storageNotice = 'Trocas e folgas ficam salvas apenas neste dispositivo.';
 
 export const Schedule = createContext({
-  entries: example,
-  saveEntry: (_day: number, _entry: Entry | null) => {},
+  entries: new Map<number, Entry>(),
+  saveEntry: async (_day: number, _entry: Entry | null): Promise<void> => {
+    throw new Error('Escala indisponível');
+  },
   selected: today(),
   select: (_day: number) => {},
 });

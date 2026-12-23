@@ -4,18 +4,18 @@ import { useContext } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EntryForm } from '@/components/entry-form';
+import { EntryForm, SaveEntryButton } from '@/components/entry-form';
 import { ScheduleHeader } from '@/components/schedule-header';
-import { ShiftDetails, ScheduleButton } from '@/components/shift-details';
+import { ShiftDetails } from '@/components/shift-details';
 import { createThemedStyles, font } from '@/constants/brand';
-import { dateOf, Schedule, shiftTime, shortDate, status, today } from '@/schedule';
+import { dateOf, Schedule, shiftTime, shortDate, status, storageNotice, today } from '@/schedule';
 
 export default function AddScreen() {
   const { s, palette, layout } = useStyles();
   const params = useLocalSearchParams<{ day?: string; mode?: string }>();
   const value = Number(params.day);
   const day = Number.isInteger(value) && Math.abs(value) < 1000000 ? value : today();
-  const { entries, saveEntry } = useContext(Schedule);
+  const { entries } = useContext(Schedule);
   const entry = entries.get(day);
   const editing = !!entry && params.mode === 'edit';
   const undo = !!entry && !editing;
@@ -57,7 +57,7 @@ export default function AddScreen() {
                     </View>
                   )}
                   {!!entry.note && <Text style={layout.note}>{entry.note}</Text>}
-                  <ScheduleButton label="Confirmar" onPress={() => { saveEntry(day, null); close(); }} />
+                  <SaveEntryButton day={day} entry={null} submitLabel="Confirmar" onSaved={close} />
                 </>
               ) : (
                 <EntryForm day={day} type={entry?.type ?? 'swap'} initial={entry} submitLabel="Confirmar" onSaved={close} />
@@ -68,7 +68,7 @@ export default function AddScreen() {
               <Text style={s.cancelText}>Cancelar</Text>
             </Pressable>
           </View>
-          <Text style={[layout.note, s.footer]}>A alteração vale apenas para esta sessão.</Text>
+          <Text style={[layout.note, s.footer]}>{storageNotice}</Text>
         </View>
       </SafeAreaView>
     </ScrollView>

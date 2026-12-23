@@ -33,15 +33,16 @@ export function ShiftDetails({ kind, caption }: { kind: Shift; caption: string }
 type ActionProps = {
   label: string;
   action?: 'confirm' | 'undo' | 'swap';
+  disabled?: boolean;
   onPress: () => void;
 };
 
-export function ScheduleButton({ label, action = 'confirm', onPress }: ActionProps) {
+export function ScheduleButton({ label, action = 'confirm', disabled = false, onPress }: ActionProps) {
   const { s, palette, layout } = useStyles();
   const Icon = action === 'confirm' ? Check : action === 'undo' ? Undo2 : ArrowRightLeft;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => [layout.row, s.action, pressed && s.pressed]}>
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled}
+      style={({ pressed }) => [layout.row, s.action, pressed && s.pressed, disabled && layout.pressed]}>
       <Icon size={19} strokeWidth={2.4} color={palette.onAccent} />
       <Text style={s.actionText}>{label}</Text>
     </Pressable>

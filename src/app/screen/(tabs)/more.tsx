@@ -14,7 +14,7 @@ import { EntryForm } from '@/components/entry-form';
 import { MonthCalendar } from '@/components/month-calendar';
 import { ScheduleHeader } from '@/components/schedule-header';
 import { createThemedStyles, font } from '@/constants/brand';
-import { dateOf, dayIndex, monthData, Schedule, shortDate, status, today, weekdays, type Entry } from '@/schedule';
+import { dateOf, dayIndex, monthData, Schedule, shortDate, status, storageNotice, today, weekdays, type Entry } from '@/schedule';
 
 const options = [
   { type: 'swap', label: 'Troca', icon: ArrowRightLeft },
@@ -98,7 +98,7 @@ export default function MoreScreen() {
               </>
             )}
           </View>
-          <Text style={[layout.note, s.footer]}>Os registros ficam salvos apenas nesta sessão.</Text>
+          <Text style={[layout.note, s.footer]}>{storageNotice}</Text>
         </View>
       </SafeAreaView>
       {pickerOpen && <DatePicker close={() => setPickerOpen(false)} />}

@@ -13,7 +13,7 @@ import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react
 
 import { ScheduleHeader } from '@/components/schedule-header';
 import { createThemedStyles, font } from '@/constants/brand';
-import { dateOf, months, Schedule, shiftTime, shortDate, status, today, weekdays, type Entry } from '@/schedule';
+import { dateOf, months, Schedule, shiftTime, shortDate, status, storageNotice, today, weekdays, type Entry } from '@/schedule';
 
 const filters = [
   { key: 'all', label: 'Todas' },
@@ -102,7 +102,7 @@ export default function SwapersScreen() {
           </Text>
         </View>
       }
-      ListFooterComponent={<Text style={[layout.note, s.footer]}>Escala de exemplo · Dados desta sessão</Text>}
+      ListFooterComponent={<Text style={[layout.note, s.footer]}>{storageNotice}</Text>}
     />
   );
 }

@@ -12,7 +12,7 @@ import { ShiftDetails, ScheduleButton } from '@/components/shift-details';
 import { createThemedStyles, font } from '@/constants/brand';
 import { useViewport } from '@/hooks/use-viewport';
 import { usePreferences } from '@/preferences';
-import { dateOf, dayIndex, dayTitle, monthData, Schedule, shiftPresets, shiftTime, shortDate, status, today } from '@/schedule';
+import { dateOf, dayIndex, dayTitle, monthData, Schedule, shiftPresets, shiftTime, shortDate, status, storageNotice, today } from '@/schedule';
 
 export default function HomeScreen() {
   const { s, palette, layout } = useStyles();
@@ -80,7 +80,7 @@ export default function HomeScreen() {
                 </View>
               )}
             </View>
-            <Text style={[layout.note, s.footer]}>Escala de exemplo · Dados desta sessão</Text>
+            <Text style={[layout.note, s.footer]}>{storageNotice}</Text>
           </View>
         </View>
       </SafeAreaView>

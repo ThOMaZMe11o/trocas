@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Trocas",
+  "short_name": "Trocas",
+  "lang": "pt-BR",
+  "description": "Acompanhe seus plantões, trocas e folgas na escala 12×36.",
+  "start_url": "/screen/home",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F8F8F6",
+  "theme_color": "#FFF7EB",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

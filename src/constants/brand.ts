@@ -1,6 +1,7 @@
 import { DarkTheme, DefaultTheme, useTheme } from 'expo-router';
 import { StyleSheet } from 'react-native';
 
+import { skyColors } from '@/constants/appearance';
 import type { Shift } from '@/schedule';
 
 export const font = {
@@ -16,7 +17,7 @@ const light = {
   control: '#EFEFF0',
   border: '#DEDFE3',
   line: '#EBEBEC',
-  sky: '#FFF7EB',
+  sky: skyColors.light,
   skyText: '#624734',
   skyButton: '#FFFFFFC9',
   ink: '#21252F',
@@ -41,7 +42,7 @@ const dark: typeof light = {
   control: '#121927',
   border: '#3E475A',
   line: '#30394A',
-  sky: '#10182F',
+  sky: skyColors.dark,
   skyText: '#DCE4FF',
   skyButton: '#293451DB',
   ink: '#F8F8FE',

@@ -3,10 +3,9 @@ import { ThemeProvider } from 'expo-router';
 import { createContext, type PropsWithChildren, useContext, useEffect, useState } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
 
+import { preferencesKey, skyColors } from '@/constants/appearance';
 import { brands } from '@/constants/brand';
 import { loadProfile, saveProfile, type Profile } from '@/profile';
-
-const storageKey = '@trocas/preferences/v1';
 
 export type Preferences = {
   theme: 'light' | 'dark' | 'system';
@@ -23,7 +22,7 @@ const defaults: Preferences = {
 };
 
 async function loadPreferences(): Promise<Preferences> {
-  const raw = await AsyncStorage.getItem(storageKey);
+  const raw = await AsyncStorage.getItem(preferencesKey);
   if (!raw) return defaults;
   const saved = JSON.parse(raw);
   return {
@@ -78,14 +77,19 @@ export function PreferencesProvider({ children }: PropsWithChildren) {
   }, [attempt]);
 
   useEffect(() => {
-    if (ready && Platform.OS !== 'web') {
+    if (!ready) return;
+    if (Platform.OS === 'web') {
+      const mode = night ? 'dark' : 'light';
+      document.documentElement.dataset.theme = mode;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', skyColors[mode]);
+    } else {
       Appearance.setColorScheme(theme === 'system' ? 'auto' : theme);
     }
-  }, [theme, ready]);
+  }, [theme, night, ready]);
 
   async function updatePreferences(patch: Partial<Preferences>) {
     const next = { ...preferences, ...patch };
-    await AsyncStorage.setItem(storageKey, JSON.stringify(next));
+    await AsyncStorage.setItem(preferencesKey, JSON.stringify(next));
     setPreferences(next);
   }
 

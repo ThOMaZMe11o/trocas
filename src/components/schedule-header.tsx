@@ -26,7 +26,7 @@ function Landscape({ compact, id }: { compact: boolean; id: string }) {
       <Svg width="100%" height="100%" viewBox={'0 0 ' + w + ' 230'} preserveAspectRatio="none">
         <Defs>
           <LinearGradient id={'sky' + id} x1="0" x2="0" y1="0" y2="100%">
-            <Stop stopColor={palette.sky} offset="0" />
+            <Stop stopColor={palette.sky} offset="0.12" />
             <Stop stopColor={night ? '#203263' : '#FFF1DA'} offset="0.46" />
             <Stop stopColor={night ? '#785588' : '#FFDFA9'} offset="1" />
           </LinearGradient>
