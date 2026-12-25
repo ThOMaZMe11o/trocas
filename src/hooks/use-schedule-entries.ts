@@ -6,6 +6,11 @@ import { isValidStart, type Entry } from '@/schedule';
 
 // One key per calendar day keeps changes in different tabs from replacing the whole schedule.
 const prefix = '@trocas/entries/v1/';
+const markerPrefix = '@trocas/markers/v1/';
+
+function isScheduleKey(key: string) {
+  return key.startsWith(prefix) || key.startsWith(markerPrefix);
+}
 
 function parseEntry(raw: string): Entry {
   const entry = JSON.parse(raw);
@@ -18,21 +23,28 @@ function parseEntry(raw: string): Entry {
 }
 
 async function loadEntries() {
-  const keys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith(prefix));
+  const keys = (await AsyncStorage.getAllKeys()).filter(isScheduleKey);
   const entries = new Map<number, Entry>();
-  if (keys.length === 0) return entries;
+  const markedDays = new Set<number>();
+  if (keys.length === 0) return { entries, markedDays };
 
   for (const [key, raw] of await AsyncStorage.multiGet(keys)) {
-    const day = Number(key.slice(prefix.length));
-    if (raw !== null && Number.isInteger(day) && Math.abs(day) < 1_000_000) {
-      entries.set(day, parseEntry(raw));
-    }
+    const marker = key.startsWith(markerPrefix);
+    const day = Number(key.slice(marker ? markerPrefix.length : prefix.length));
+    if (raw === null || !Number.isInteger(day) || Math.abs(day) >= 1_000_000) continue;
+    if (!marker) entries.set(day, parseEntry(raw));
+    else if (raw === '1') markedDays.add(day);
   }
-  return entries;
+  // A confirmed record wins even if the app closed before removing its marker.
+  for (const day of entries.keys()) markedDays.delete(day);
+  return { entries, markedDays };
 }
 
 export function useScheduleEntries() {
-  const [entries, setEntries] = useState(new Map<number, Entry>());
+  const [{ entries, markedDays }, setSchedule] = useState(() => ({
+    entries: new Map<number, Entry>(),
+    markedDays: new Set<number>(),
+  }));
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [attempt, setAttempt] = useState(0);
 
@@ -42,7 +54,7 @@ export function useScheduleEntries() {
       try {
         const saved = await loadEntries();
         if (!active) return;
-        setEntries(saved);
+        setSchedule(saved);
         setStatus('ready');
       } catch {
         if (active) setStatus('error');
@@ -50,7 +62,7 @@ export function useScheduleEntries() {
     }
 
     function onStorage(event: StorageEvent) {
-      if (event.key === null || event.key.startsWith(prefix)) void restore();
+      if (event.key === null || isScheduleKey(event.key)) void restore();
     }
 
     void restore();
@@ -66,18 +78,48 @@ export function useScheduleEntries() {
     setAttempt(value => value + 1);
   }
 
-  async function saveEntry(day: number, entry: Entry | null) {
-    const key = prefix + day;
-    if (entry) await AsyncStorage.setItem(key, JSON.stringify(entry));
-    else await AsyncStorage.removeItem(key);
-
-    setEntries(previous => {
-      const next = new Map(previous);
-      if (entry) next.set(day, entry);
+  async function setMarked(day: number, marked: boolean) {
+    const key = markerPrefix + day;
+    if (marked) {
+      if (entries.has(day)) throw new Error('Dia já registrado');
+      await AsyncStorage.setItem(key, '1');
+    } else {
+      await AsyncStorage.removeItem(key);
+    }
+    setSchedule(previous => {
+      if (previous.entries.has(day)) return previous;
+      const next = new Set(previous.markedDays);
+      if (marked) next.add(day);
       else next.delete(day);
-      return next;
+      return { ...previous, markedDays: next };
     });
   }
 
-  return { entries, saveEntry, status, retry };
+  async function saveEntry(day: number, entry: Entry | null) {
+    const key = prefix + day;
+    if (entry) {
+      await AsyncStorage.setItem(key, JSON.stringify(entry));
+      if (markedDays.has(day)) {
+        try {
+          await AsyncStorage.removeItem(markerPrefix + day);
+        } catch {
+          // The entry is durable. loadEntries ignores stale markers and undo retries cleanup.
+        }
+      }
+    } else {
+      await AsyncStorage.removeItem(markerPrefix + day);
+      await AsyncStorage.removeItem(key);
+    }
+
+    setSchedule(previous => {
+      const entries = new Map(previous.entries);
+      const markedDays = new Set(previous.markedDays);
+      if (entry) entries.set(day, entry);
+      else entries.delete(day);
+      markedDays.delete(day);
+      return { entries, markedDays };
+    });
+  }
+
+  return { entries, saveEntry, markedDays, setMarked, status, retry };
 }

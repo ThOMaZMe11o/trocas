@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import ArrowDownLeft from 'lucide-react-native/icons/arrow-down-left';
 import ArrowUpRight from 'lucide-react-native/icons/arrow-up-right';
+import Bookmark from 'lucide-react-native/icons/bookmark';
 import ChevronDown from 'lucide-react-native/icons/chevron-down';
+import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import ChevronUp from 'lucide-react-native/icons/chevron-up';
 import CircleX from 'lucide-react-native/icons/circle-x';
 import Pencil from 'lucide-react-native/icons/pencil';
@@ -12,8 +14,9 @@ import { useContext, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ScheduleHeader } from '@/components/schedule-header';
+import { SwapBalance } from '@/components/swap-balance';
 import { createThemedStyles, font } from '@/constants/brand';
-import { dateOf, months, Schedule, shiftTime, shortDate, status, storageNotice, today, weekdays, type Entry } from '@/schedule';
+import { dateOf, months, Schedule, searchKey, shiftTime, shortDate, status, storageNotice, today, weekdays, type Entry } from '@/schedule';
 
 const filters = [
   { key: 'all', label: 'Todas' },
@@ -22,10 +25,6 @@ const filters = [
   { key: 'dayOff', label: 'Day off' },
 ] as const;
 type Filter = typeof filters[number]['key'];
-
-function searchKey(name: string) {
-  return name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-}
 
 export default function SwapersScreen() {
   const { s, palette, layout } = useStyles();
@@ -46,8 +45,8 @@ export default function SwapersScreen() {
 
   return (
     <SectionList
-      style={s.scroll}
-      contentContainerStyle={s.body}
+      style={layout.page}
+      contentContainerStyle={layout.tabBody}
       contentInsetAdjustmentBehavior="automatic"
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
@@ -57,10 +56,12 @@ export default function SwapersScreen() {
       keyExtractor={([day]) => String(day)}
       ListHeaderComponent={
         <>
-          <ScheduleHeader title="Minhas trocas"
+          <ScheduleHeader title="Minhas trocas" onAdd={() => router.navigate('/screen/more')}
             subtitle={entries.size === 1 ? '1 registro' : entries.size + ' registros'} />
           <View style={s.width}>
-            <View style={[layout.card, layout.row, s.search]}>
+            <SwapBalance />
+            <PendingSwaps />
+            <View style={[layout.row, s.search]}>
               <Search size={19} color={palette.secondary} />
               <TextInput accessibilityLabel="Buscar por nome" placeholder="Buscar por nome"
                 placeholderTextColor={palette.subtle} value={search} onChangeText={setSearch}
@@ -72,10 +73,10 @@ export default function SwapersScreen() {
                 </Pressable>
               )}
             </View>
-            <View style={s.filters}>
+            <View style={[layout.segments, s.filters]}>
               {filters.map(({ key, label }) => (
                 <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: filter === key }}
-                  style={({ pressed }) => [s.filter, key === 'leave' && { flex: 1.4 }, filter === key && s.active, pressed && layout.pressed]}
+                  style={({ pressed }) => [layout.segment, key === 'leave' && { flex: 1.4 }, filter === key && layout.selectedSegment, pressed && layout.pressed]}
                   onPress={() => setFilter(key)}>
                   <Text style={[s.filterLabel, filter === key && s.activeLabel]}>{label}</Text>
                 </Pressable>
@@ -90,8 +91,8 @@ export default function SwapersScreen() {
           <Text style={s.count}>{section.data.length}</Text>
         </View>
       )}
-      renderItem={({ item: [day, entry] }) => (
-        <EntryRow day={day} entry={entry} expanded={expanded === day}
+      renderItem={({ item: [day, entry], index, section }) => (
+        <EntryRow day={day} entry={entry} first={index === 0} last={index === section.data.length - 1} expanded={expanded === day}
           onToggle={() => setExpanded(expanded === day ? null : day)} />
       )}
       ListEmptyComponent={
@@ -107,9 +108,53 @@ export default function SwapersScreen() {
   );
 }
 
-type RowProps = { day: number; entry: Entry; expanded: boolean; onToggle: () => void };
+function PendingSwaps() {
+  const { markedDays } = useContext(Schedule);
+  const { s, palette, layout } = useStyles();
+  const [expanded, setExpanded] = useState(false);
+  if (!markedDays.size) return null;
+  const current = today();
+  const days = Array.from(markedDays).sort((a, b) => {
+    if (a < current && b < current) return b - a;
+    if (a < current || b < current) return a < current ? 1 : -1;
+    return a - b;
+  });
 
-function EntryRow({ day, entry, expanded, onToggle }: RowProps) {
+  return (
+    <View style={[layout.card, s.pending]}>
+      <View style={[layout.row, s.pendingTitle]}>
+        <Bookmark size={17} color={palette.blue} fill={palette.blue} />
+        <Text accessibilityRole="header" style={layout.heading}>Para trocar</Text>
+        <Text style={[s.count, s.pendingCount]}>{days.length}</Text>
+      </View>
+      {(expanded ? days : days.slice(0, 2)).map(day => {
+        const date = dateOf(day);
+        const fullDate = shortDate(day) + '/' + date.getUTCFullYear();
+        return (
+          <Pressable key={day} accessibilityRole="button" accessibilityLabel={'Registrar troca em ' + fullDate}
+            style={({ pressed }) => [layout.row, s.pendingDay, pressed && layout.pressed]}
+            onPress={() => router.push({ pathname: '/screen/add', params: { day } })}>
+            <Text style={[layout.expand, s.description]}>
+              {fullDate} <Text style={s.time}>· {day === current ? 'Hoje' : weekdays[date.getUTCDay()].split('-')[0]}</Text>
+            </Text>
+            <Text style={s.pendingAction}>Registrar</Text>
+            <ChevronRight size={16} color={palette.blue} />
+          </Pressable>
+        );
+      })}
+      {days.length > 2 && (
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)}
+          style={({ pressed }) => [s.pendingDay, pressed && layout.pressed]}>
+          <Text style={s.pendingAction}>{expanded ? 'Mostrar menos' : 'Ver todas as datas'}</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
+type RowProps = { day: number; entry: Entry; first: boolean; last: boolean; expanded: boolean; onToggle: () => void };
+
+function EntryRow({ day, entry, first, last, expanded, onToggle }: RowProps) {
   const { s, palette, layout, shifts } = useStyles();
   const date = dateOf(day);
   const current = today();
@@ -132,15 +177,16 @@ function EntryRow({ day, entry, expanded, onToggle }: RowProps) {
 
   return (
     <View style={s.width}>
-      <View style={[layout.card, s.card]}>
+      <View style={[s.card, first && s.first, last && s.last]}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
           accessibilityLabel={[fullDate, direction, name, time].join(', ')}
           onPress={onToggle} style={({ pressed }) => [layout.row, s.row, pressed && layout.pressed]}>
-          <View style={[s.date, { backgroundColor: tone.bg }]}>
-            <Text style={[s.day, { color: tone.ink }]}>{date.getUTCDate()}</Text>
-            <Text style={[s.month, { color: tone.ink }]}>{months[date.getUTCMonth()].slice(0, 3).toUpperCase()}</Text>
-            {year !== dateOf(current).getUTCFullYear() && <Text style={[s.month, { color: tone.ink }]}>{year}</Text>}
+          <View style={s.date}>
+            <Text style={s.day}>{date.getUTCDate()}</Text>
+            <Text style={s.month}>{months[date.getUTCMonth()].slice(0, 3).toUpperCase()}</Text>
+            {year !== dateOf(current).getUTCFullYear() && <Text style={s.month}>{year}</Text>}
           </View>
+          <View style={[s.stripe, { backgroundColor: tone.mark }]} />
           <View style={[layout.expand, s.info]}>
             <View style={[layout.row, s.direction]}>
               <Arrow size={15} strokeWidth={2.6} color={tone.ink} />
@@ -171,42 +217,48 @@ function EntryRow({ day, entry, expanded, onToggle }: RowProps) {
             </View>
           </View>
         )}
+        {!last && <View style={s.divider} />}
       </View>
     </View>
   );
 }
 
 const useStyles = createThemedStyles(palette => StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: palette.sky },
-  body: { flexGrow: 1, paddingBottom: 24, backgroundColor: palette.canvas },
   width: { width: '100%', maxWidth: 680, alignSelf: 'center', paddingHorizontal: 16 },
-  search: { minHeight: 50, borderRadius: 16, paddingHorizontal: 16, gap: 10 },
-  input: { flex: 1, fontFamily: font.medium, color: palette.ink, fontSize: 16, paddingVertical: 12 },
-  filters: { flexDirection: 'row', marginTop: 14, borderRadius: 15, padding: 4, backgroundColor: palette.control },
-  filter: { flex: 1, minHeight: 39, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  active: { backgroundColor: palette.surface, boxShadow: '0 1px 4px rgba(37, 30, 19, 0.10)' },
-  filterLabel: { fontSize: 12, fontFamily: font.bold, color: palette.secondary, textAlign: 'center' },
-  activeLabel: { color: palette.coral },
+  pending: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, marginBottom: 16 },
+  pendingTitle: { gap: 7, marginBottom: 12 },
+  pendingCount: { color: palette.blue, backgroundColor: palette.blueSoft },
+  pendingDay: { gap: 3, minHeight: 46, justifyContent: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line },
+  pendingAction: { color: palette.blue, ...font.semi, fontSize: 13, textAlign: 'center' },
+  search: { minHeight: 44, borderRadius: 15, paddingHorizontal: 12, gap: 7, backgroundColor: palette.control },
+  input: { flex: 1, ...font.regular, color: palette.ink, fontSize: 17, paddingVertical: 9 },
+  filters: { marginTop: 12 },
+  filterLabel: { fontSize: 13, ...font.medium, color: palette.ink, textAlign: 'center', letterSpacing: -0.25 },
+  activeLabel: { ...font.semi },
   section: { marginTop: 20, marginBottom: 12, gap: 9 },
-  count: { fontFamily: font.bold, color: palette.secondary, backgroundColor: palette.control,
+  count: { ...font.semi, color: palette.secondary, backgroundColor: palette.control,
     fontSize: 12, borderRadius: 10, minWidth: 23, paddingVertical: 3, textAlign: 'center', overflow: 'hidden' },
-  card: { marginBottom: 12, borderRadius: 19 },
-  row: { padding: 14, gap: 10 },
-  date: { alignItems: 'center', justifyContent: 'center', minWidth: 54, minHeight: 62, padding: 6, borderRadius: 15 },
-  day: { fontFamily: font.heavy, fontSize: 22, letterSpacing: -0.7 },
-  month: { fontFamily: font.heavy, fontSize: 11, letterSpacing: 0.7 },
+  card: { backgroundColor: palette.surface, borderCurve: 'continuous' },
+  first: { borderTopLeftRadius: 22, borderTopRightRadius: 22 },
+  last: { borderBottomLeftRadius: 22, borderBottomRightRadius: 22 },
+  divider: { marginLeft: 76, height: StyleSheet.hairlineWidth, backgroundColor: palette.line },
+  row: { paddingVertical: 14, paddingHorizontal: 16, gap: 12 },
+  date: { alignItems: 'center', justifyContent: 'center', minWidth: 36 },
+  stripe: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
+  day: { color: palette.ink, ...font.medium, fontSize: 24, letterSpacing: -0.6 },
+  month: { color: palette.secondary, ...font.semi, fontSize: 11, letterSpacing: 0.35 },
   info: { gap: 3 },
   direction: { gap: 3, marginLeft: -2 },
-  kind: { fontSize: 12, fontFamily: font.bold },
-  name: { fontSize: 17, fontFamily: font.heavy, color: palette.ink, letterSpacing: -0.4 },
-  time: { fontSize: 12, fontFamily: font.medium, color: palette.secondary },
-  detail: { marginHorizontal: 16, paddingTop: 14, paddingBottom: 12, borderTopWidth: 1, borderColor: palette.line, gap: 7 },
-  description: { fontFamily: font.semi, fontSize: 14, lineHeight: 21, color: palette.ink },
+  kind: { fontSize: 13, ...font.semi },
+  name: { fontSize: 17, ...font.semi, color: palette.ink, letterSpacing: -0.4 },
+  time: { fontSize: 14, ...font.regular, color: palette.secondary },
+  detail: { marginHorizontal: 16, paddingTop: 14, paddingBottom: 12, borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line, gap: 7 },
+  description: { ...font.medium, fontSize: 14, lineHeight: 21, color: palette.ink },
   actions: { marginTop: 6, gap: 10 },
-  action: { flex: 1, justifyContent: 'center', gap: 6, minHeight: 44, backgroundColor: palette.canvas, borderRadius: 12 },
-  actionText: { fontFamily: font.bold, fontSize: 13, color: palette.ink, textAlign: 'center', flexShrink: 1 },
+  action: { flex: 1, justifyContent: 'center', gap: 6, minHeight: 44, backgroundColor: palette.inset, borderRadius: 22 },
+  actionText: { ...font.semi, fontSize: 13, color: palette.ink, textAlign: 'center', flexShrink: 1 },
   undo: { color: palette.pressed },
   empty: { alignItems: 'center', marginVertical: 44, gap: 8 },
   center: { textAlign: 'center' },
-  footer: { fontSize: 12, textAlign: 'center', color: palette.subtle, marginTop: 10 },
+  footer: { fontSize: 13, textAlign: 'center', color: palette.secondary, marginTop: 18, paddingHorizontal: 18 },
 }));

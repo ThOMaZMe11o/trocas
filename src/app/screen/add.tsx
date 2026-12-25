@@ -47,27 +47,27 @@ export default function AddScreen() {
                   caption={undo ? 'Após desfazer' : 'Após a troca'} />
               </>
             )}
-            <View style={s.form}>
-              {undo ? (
-                <>
-                  {entry.type === 'swap' && (
-                    <View>
-                      <Text style={s.label}>{kind === 'cover' ? 'Você cobre' : 'No seu lugar'} · {entry.colleague}</Text>
-                      <Text style={layout.note}>{shiftTime(entry.start)}</Text>
-                    </View>
-                  )}
-                  {!!entry.note && <Text style={layout.note}>{entry.note}</Text>}
-                  <SaveEntryButton day={day} entry={null} submitLabel="Confirmar" onSaved={close} />
-                </>
-              ) : (
-                <EntryForm day={day} type={entry?.type ?? 'swap'} initial={entry} submitLabel="Confirmar" onSaved={close} />
-              )}
-            </View>
-            <Pressable accessibilityRole="button" onPress={close}
-              style={({ pressed }) => [s.cancel, pressed && layout.pressed]}>
-              <Text style={s.cancelText}>Cancelar</Text>
-            </Pressable>
           </View>
+          <View style={s.form}>
+            {undo ? (
+              <>
+                {entry.type === 'swap' && (
+                  <View>
+                    <Text style={s.label}>{kind === 'cover' ? 'Você cobre' : 'No seu lugar'} · {entry.colleague}</Text>
+                    <Text style={layout.note}>{shiftTime(entry.start)}</Text>
+                  </View>
+                )}
+                {!!entry.note && <Text style={layout.note}>{entry.note}</Text>}
+                <SaveEntryButton day={day} entry={null} submitLabel="Confirmar" onSaved={close} />
+              </>
+            ) : (
+              <EntryForm day={day} type={entry?.type ?? 'swap'} initial={entry} submitLabel="Confirmar" onSaved={close} />
+            )}
+          </View>
+          <Pressable accessibilityRole="button" onPress={close}
+            style={({ pressed }) => [s.cancel, pressed && layout.pressed]}>
+            <Text style={s.cancelText}>Cancelar</Text>
+          </Pressable>
           <Text style={[layout.note, s.footer]}>{storageNotice}</Text>
         </View>
       </SafeAreaView>
@@ -77,12 +77,12 @@ export default function AddScreen() {
 
 const useStyles = createThemedStyles(palette => StyleSheet.create({
   content: { width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 32 },
-  card: { padding: 20, paddingTop: 24, paddingBottom: 12 },
-  separator: { marginVertical: 10, paddingLeft: 15, gap: 28 },
+  card: { padding: 16 },
+  separator: { marginVertical: 6, paddingLeft: 15, gap: 28 },
   line: { flex: 1, height: 1, backgroundColor: palette.line },
   form: { marginTop: 18, gap: 16 },
-  label: { color: palette.ink, fontSize: 14, fontFamily: font.bold },
+  label: { color: palette.ink, fontSize: 14, ...font.semi },
   cancel: { paddingVertical: 14, marginTop: 4, alignItems: 'center' },
-  cancelText: { color: palette.secondary, fontSize: 15, fontFamily: font.bold },
+  cancelText: { color: palette.blue, fontSize: 17, ...font.semi },
   footer: { textAlign: 'center', marginTop: 16 },
 }));

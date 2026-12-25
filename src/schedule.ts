@@ -31,10 +31,14 @@ export type Swap = {
 
 export type Entry = Swap | { type: 'dayOff'; note: string };
 
-export const storageNotice = 'Trocas e folgas ficam salvas apenas neste dispositivo.';
+export const storageNotice = 'Trocas, folgas e marcadores ficam salvos apenas neste dispositivo.';
 
 export const Schedule = createContext({
   entries: new Map<number, Entry>(),
+  markedDays: new Set<number>(),
+  setMarked: async (_day: number, _marked: boolean): Promise<void> => {
+    throw new Error('Escala indisponível');
+  },
   saveEntry: async (_day: number, _entry: Entry | null): Promise<void> => {
     throw new Error('Escala indisponível');
   },
@@ -83,6 +87,34 @@ export function status(day: number, type?: Entry['type']): Shift {
   if (type === 'dayOff') return 'dayOff';
   if ((day - anchor) % 2 === 0) return type === 'swap' ? 'leave' : 'work';
   return type === 'swap' ? 'cover' : 'rest';
+}
+
+export function searchKey(name: string) {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+export function swapBalance(entries: ReadonlyMap<number, Entry>) {
+  let cover = 0;
+  let leave = 0;
+  const colleagues = new Map<string, { name: string; net: number }>();
+
+  for (const [day, entry] of entries) {
+    if (entry.type !== 'swap') continue;
+    const key = searchKey(entry.colleague);
+    const person = colleagues.get(key) ?? { name: entry.colleague.trim(), net: 0 };
+    if (status(day, entry.type) === 'cover') {
+      cover++;
+      person.net++;
+    } else {
+      leave++;
+      person.net--;
+    }
+    colleagues.set(key, person);
+  }
+
+  const balances = Array.from(colleagues.values())
+    .sort((a, b) => Math.abs(b.net) - Math.abs(a.net) || a.name.localeCompare(b.name, 'pt-BR'));
+  return { cover, leave, net: cover - leave, colleagues: balances };
 }
 
 export function monthData(first: number, entries: ReadonlyMap<number, Entry>) {

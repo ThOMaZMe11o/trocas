@@ -73,34 +73,36 @@ export function EntryForm({ day, type, initial, submitLabel, onSaved }: Props) {
 
   return (
     <View style={s.form}>
-      {type === 'swap' && (
-        <>
-          <View style={s.field}>
-            <Text style={s.label}>{nameLabel}</Text>
-            <TextInput style={s.input} accessibilityLabel={nameLabel} placeholder="Nome do colega"
-              placeholderTextColor={palette.subtle} autoCapitalize="words" autoCorrect={false}
-              maxLength={80} value={colleague} onChangeText={setColleague} />
-            {submitted && !colleague.trim() && <Text accessibilityRole="alert" style={s.error}>Informe o nome do colega.</Text>}
-          </View>
-          <View style={s.field}>
-            <Text style={s.label}>Início do plantão <Text style={layout.note}>(opcional)</Text></Text>
-            <View style={[layout.row, s.time]}>
-              <TextInput accessibilityLabel="Início do plantão" style={[s.input, s.hour]}
-                placeholder="HH:MM" keyboardType="number-pad" placeholderTextColor={palette.subtle}
-                value={start} onChangeText={text => setStart(formatStart(text))} />
-              <Text style={[layout.note, layout.expand]}>
-                {start && validTime ? shiftTime(start) : 'Plantão de 12 horas'}
-              </Text>
+      <View style={[layout.card, s.group]}>
+        {type === 'swap' && (
+          <>
+            <View style={s.field}>
+              <Text style={s.label}>{nameLabel}</Text>
+              <TextInput style={s.input} accessibilityLabel={nameLabel} placeholder="Nome do colega"
+                placeholderTextColor={palette.subtle} autoCapitalize="words" autoCorrect={false}
+                maxLength={80} value={colleague} onChangeText={setColleague} />
+              {submitted && !colleague.trim() && <Text accessibilityRole="alert" style={s.error}>Informe o nome do colega.</Text>}
             </View>
-            {submitted && !validTime && <Text accessibilityRole="alert" style={s.error}>Use um horário entre 00:00 e 23:59.</Text>}
-          </View>
-        </>
-      )}
-      <View style={s.field}>
-        <Text style={s.label}>Observação <Text style={layout.note}>(opcional)</Text></Text>
-        <TextInput accessibilityLabel="Observação" style={[s.input, s.note]} multiline
-          placeholder={type === 'dayOff' ? 'Motivo ou lembrete' : 'O que ficou combinado?'}
-          placeholderTextColor={palette.subtle} value={note} onChangeText={setNote} maxLength={400} />
+            <View style={[s.field, s.divider]}>
+              <Text style={s.label}>Início do plantão <Text style={layout.note}>(opcional)</Text></Text>
+              <View style={[layout.row, s.time]}>
+                <TextInput accessibilityLabel="Início do plantão" style={[s.input, s.hour]}
+                  placeholder="HH:MM" keyboardType="number-pad" placeholderTextColor={palette.subtle}
+                  value={start} onChangeText={text => setStart(formatStart(text))} />
+                <Text style={[layout.note, layout.expand]}>
+                  {start && validTime ? shiftTime(start) : 'Plantão de 12 horas'}
+                </Text>
+              </View>
+              {submitted && !validTime && <Text accessibilityRole="alert" style={s.error}>Use um horário entre 00:00 e 23:59.</Text>}
+            </View>
+          </>
+        )}
+        <View style={[s.field, type === 'swap' && s.divider]}>
+          <Text style={s.label}>Observação <Text style={layout.note}>(opcional)</Text></Text>
+          <TextInput accessibilityLabel="Observação" style={[s.input, s.note]} multiline
+            placeholder={type === 'dayOff' ? 'Motivo ou lembrete' : 'O que ficou combinado?'}
+            placeholderTextColor={palette.subtle} value={note} onChangeText={setNote} maxLength={400} />
+        </View>
       </View>
       <SaveEntryButton day={day} entry={entry} submitLabel={submitLabel} validate={validate} onSaved={onSaved} />
     </View>
@@ -108,13 +110,14 @@ export function EntryForm({ day, type, initial, submitLabel, onSaved }: Props) {
 }
 
 const useStyles = createThemedStyles(palette => StyleSheet.create({
-  form: { gap: 18 },
-  field: { gap: 7 },
-  label: { color: palette.ink, fontSize: 14, fontFamily: font.bold },
-  input: { borderRadius: 12, borderWidth: 1, borderColor: palette.border, color: palette.ink,
-    fontFamily: font.medium, fontSize: 16, paddingHorizontal: 12, paddingVertical: 11, minHeight: 46 },
-  note: { textAlignVertical: 'top', minHeight: 72 },
-  error: { color: palette.pressed, fontFamily: font.semi, fontSize: 13 },
+  form: { gap: 20 },
+  group: { paddingHorizontal: 16 },
+  field: { paddingVertical: 12 },
+  divider: { borderTopColor: palette.line, borderTopWidth: StyleSheet.hairlineWidth },
+  label: { color: palette.secondary, ...font.medium, fontSize: 14 },
+  input: { color: palette.ink, ...font.regular, fontSize: 17, paddingHorizontal: 0, paddingVertical: 6, minHeight: 38 },
+  note: { textAlignVertical: 'top', minHeight: 62 },
+  error: { color: palette.pressed, ...font.medium, fontSize: 14 },
   time: { gap: 14 },
-  hour: { width: 94, textAlign: 'center' },
+  hour: { width: 76 },
 }));

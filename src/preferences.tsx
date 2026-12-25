@@ -3,7 +3,7 @@ import { ThemeProvider } from 'expo-router';
 import { createContext, type PropsWithChildren, useContext, useEffect, useState } from 'react';
 import { Appearance, Platform, useColorScheme } from 'react-native';
 
-import { preferencesKey, skyColors } from '@/constants/appearance';
+import { preferencesKey, backgrounds } from '@/constants/appearance';
 import { brands } from '@/constants/brand';
 import { loadProfile, saveProfile, type Profile } from '@/profile';
 
@@ -81,7 +81,7 @@ export function PreferencesProvider({ children }: PropsWithChildren) {
     if (Platform.OS === 'web') {
       const mode = night ? 'dark' : 'light';
       document.documentElement.dataset.theme = mode;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', skyColors[mode]);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', backgrounds[mode]);
     } else {
       Appearance.setColorScheme(theme === 'system' ? 'auto' : theme);
     }

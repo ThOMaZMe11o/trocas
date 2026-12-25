@@ -21,5 +21,5 @@ const useStyles = createThemedStyles(palette => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', gap: 6 },
   icon: { alignItems: 'center', justifyContent: 'center', width: 80, height: 80,
     backgroundColor: palette.accentSoft, borderRadius: 26, marginBottom: 10 },
-  title: { fontSize: 28, fontFamily: font.heavy, color: palette.ink, letterSpacing: -1 },
+  title: { fontSize: 28, ...font.bold, color: palette.ink, letterSpacing: -1 },
 }));

@@ -1,8 +1,3 @@
-import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
-import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
-import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
-import { PlusJakartaSans_800ExtraBold } from '@expo-google-fonts/plus-jakarta-sans/800ExtraBold';
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -24,16 +19,9 @@ export default function RootLayout() {
 function AppStack() {
   const { ready } = usePreferences();
   const { palette, night, layout } = useBrand();
-  const { entries, saveEntry, status, retry } = useScheduleEntries();
+  const { status, retry, ...schedule } = useScheduleEntries();
   const [selected, select] = useState(today);
-  const [loaded, error] = useFonts({
-    JakartaMedium: PlusJakartaSans_500Medium,
-    JakartaSemiBold: PlusJakartaSans_600SemiBold,
-    JakartaBold: PlusJakartaSans_700Bold,
-    JakartaExtraBold: PlusJakartaSans_800ExtraBold,
-  });
-
-  const initialized = ready && (loaded || !!error) && status !== 'loading';
+  const initialized = ready && status !== 'loading';
   useEffect(() => {
     if (initialized) SplashScreen.hide();
   }, [initialized]);
@@ -53,7 +41,7 @@ function AppStack() {
   }
 
   return (
-    <Schedule.Provider value={{ entries, saveEntry, selected, select }}>
+    <Schedule.Provider value={{ ...schedule, selected, select }}>
       <StatusBar style={night ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.canvas } }} />
     </Schedule.Provider>

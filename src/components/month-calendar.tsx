@@ -1,13 +1,13 @@
-import ArrowRightLeft from 'lucide-react-native/icons/arrow-right-left';
-import TreePalm from 'lucide-react-native/icons/tree-palm';
+import Bookmark from 'lucide-react-native/icons/bookmark';
 import ChevronLeft from 'lucide-react-native/icons/chevron-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import { useContext } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { createThemedStyles, font } from '@/constants/brand';
 import { useViewport } from '@/hooks/use-viewport';
 import { usePreferences } from '@/preferences';
-import { dateOf, dayIndex, months, shortDate, today, weekdays, type monthData } from '@/schedule';
+import { dateOf, dayIndex, months, Schedule, shortDate, today, weekdays, type monthData, type Shift } from '@/schedule';
 
 type CalendarProps = {
   days: ReturnType<typeof monthData>['days'];
@@ -16,9 +16,23 @@ type CalendarProps = {
   onMonthChange?: (first: number) => void;
 };
 
+function DayMark({ kind }: { kind: Shift }) {
+  const { s, shifts } = useStyles();
+  const exchange = kind === 'cover' || kind === 'leave';
+  const color = { backgroundColor: shifts[kind].mark };
+  if (exchange) {
+    return (
+      <View style={s.pair}>
+        <View style={[s.dot, color]} /><View style={[s.dot, color]} />
+      </View>
+    );
+  }
+  return <View style={[kind === 'rest' ? s.dot : s.dash, color]} />;
+}
+
 export function MonthCalendar({ days, selected, select, onMonthChange }: CalendarProps) {
   const { s, palette, layout, shifts } = useStyles();
-  const { width, fontScale } = useViewport();
+  const { width } = useViewport();
   const small = width < 370;
   const large = width >= 520;
   const current = today();
@@ -27,10 +41,13 @@ export function MonthCalendar({ days, selected, select, onMonthChange }: Calenda
   const month = date.getUTCMonth();
   const year = date.getUTCFullYear();
   const { preferences } = usePreferences();
+  const { markedDays } = useContext(Schedule);
   const week = preferences.mondayFirst ? [...weekdays.slice(1), weekdays[0]] : weekdays;
   const offset = (date.getUTCDay() + (preferences.mondayFirst ? 6 : 0)) % 7;
   const showDayOff = days.some(day => day.kind === 'dayOff');
+  const showBookmarks = days.some(({ day }) => markedDays.has(day));
   const cellCount = Math.ceil((days.length + offset) / 7) * 7;
+  const diameter = large ? 40 : small ? 30 : 34;
 
   function navigate(delta: number) {
     const next = dayIndex(year, month + delta, 1);
@@ -40,27 +57,27 @@ export function MonthCalendar({ days, selected, select, onMonthChange }: Calenda
   }
 
   return (
-    <View style={[!onMonthChange && layout.card, { padding: large ? 24 : small ? 12 : 16 }]}>
+    <View style={[!onMonthChange && layout.card, s.calendar, large && s.wide]}>
       <View style={[layout.row, s.header]}>
         <Text accessibilityRole="header" accessibilityLiveRegion="polite"
-          style={[s.month, { fontSize: large ? 24 : small ? 18 : 21 }]}>
+          style={[s.month, { fontSize: large ? 24 : small ? 19 : 22 }]}>
           {months[month]} <Text style={s.year}>{year}</Text>
         </Text>
         {[-1, 1].map(delta => {
           const Icon = delta < 0 ? ChevronLeft : ChevronRight;
           return (
-            <Pressable key={delta} accessibilityRole="button" hitSlop={4}
+            <Pressable key={delta} accessibilityRole="button"
               accessibilityLabel={delta < 0 ? 'Mês anterior' : 'Próximo mês'}
               onPress={() => navigate(delta)}
-              style={({ pressed }) => [s.arrow, pressed && layout.pressed]}>
-              <Icon size={19} color={palette.ink} strokeWidth={2.3} />
+              style={({ pressed }) => [s.arrow, pressed && s.pressedArrow]}>
+              <Icon size={22} color={palette.coral} strokeWidth={2.5} />
             </Pressable>
           );
         })}
       </View>
       <View style={s.grid}>
         {week.map(label => (
-          <Text key={label} maxFontSizeMultiplier={1.2} style={[s.weekday, large && s.largeWeekday]}>
+          <Text key={label} maxFontSizeMultiplier={1.2} style={s.weekday}>
             {label.slice(0, 3).toUpperCase()}
           </Text>
         ))}
@@ -69,43 +86,48 @@ export function MonthCalendar({ days, selected, select, onMonthChange }: Calenda
           const item = days[i - offset];
           const active = day === selected;
           const isToday = day === current;
-          const Marker = item?.kind === 'dayOff' ? TreePalm
-            : item?.kind === 'cover' || item?.kind === 'leave' ? ArrowRightLeft : null;
-          const tone = item ? shifts[item.kind] : undefined;
-          const ink = active ? palette.onAccent : tone?.ink ?? palette.faded;
+          const marked = !!item && markedDays.has(day);
+          const dayDate = dateOf(day);
+          const label = item ? shifts[item.kind].label : months[dayDate.getUTCMonth()];
+          const ink = active ? (isToday ? '#FFFFFF' : palette.surface)
+            : isToday ? palette.coral : item ? palette.ink : palette.faded;
 
           return (
             <Pressable key={day} accessibilityRole="button" accessibilityState={{ selected: active }}
-              accessibilityLabel={[shortDate(day), isToday && 'hoje', tone?.label ?? months[dateOf(day).getUTCMonth()]].filter(Boolean).join(', ')}
+              accessibilityLabel={[shortDate(day), isToday && 'hoje', label, marked && 'para trocar'].filter(Boolean).join(', ')}
               onPress={() => select(day)}
-              style={({ pressed }) => [s.cell, { height: large ? 62 : small ? 42 : 48 },
-                active && s.selected, pressed && layout.pressed]}>
-              <View style={[s.tile, { backgroundColor: active ? palette.coral : tone?.bg },
-                large && s.largeTile]}>
-                <Text maxFontSizeMultiplier={1.25} style={[s.number, { color: ink, fontSize: large ? 18 : small ? 14 : 16 },
-                  Marker && s.swapped]}>
-                  {dateOf(day).getUTCDate()}
+              style={({ pressed }) => [s.cell, { height: large ? 60 : small ? 45 : 49 }, pressed && layout.pressed]}>
+              <View style={[s.tile, { width: diameter, height: diameter, borderRadius: diameter / 2 },
+                active && { backgroundColor: isToday ? palette.coral : palette.ink }]}>
+                <Text maxFontSizeMultiplier={1.2} style={[s.number, (active || isToday) && font.bold,
+                  { color: ink, fontSize: large ? 21 : small ? 17 : 19 }]}>
+                  {dayDate.getUTCDate()}
                 </Text>
-                {Marker && (
-                  <View style={s.swapMark}>
-                    <Marker color={ink} size={small ? 10 : 12} strokeWidth={2.6} />
+                {marked && (
+                  <View style={s.bookmark}>
+                    <Bookmark color={palette.blue} fill={palette.blue} size={12} />
                   </View>
                 )}
-                {isToday && !Marker && <View style={[s.dot, { backgroundColor: active ? palette.onAccent : palette.coral }]} />}
               </View>
+              <View style={s.indicator}>{item && <DayMark kind={item.kind} />}</View>
             </Pressable>
           );
         })}
       </View>
       {preferences.showLegend && (
-        <View style={[s.legend, large && s.wideLegend]}>
-          {Object.entries(shifts).filter(([key]) => key !== 'dayOff' || showDayOff).map(([kind, tone]) => (
-            <View key={kind} style={[layout.row, s.key,
-              !large && fontScale < 1.3 && { width: kind === 'work' || kind === 'cover' ? '56%' : '44%' }]}>
-              <View style={[s.swatch, { backgroundColor: tone.mark }]} />
-              <Text style={[s.label, large && (width < 840 || width > 900) && s.largeLabel]}>{tone.legend}</Text>
+        <View style={s.legend}>
+          {(Object.keys(shifts) as Shift[]).filter(key => key !== 'dayOff' || showDayOff).map(kind => (
+            <View key={kind} style={[layout.row, s.key, (kind === 'work' || kind === 'cover' || kind === 'dayOff') && s.first]}>
+              <View style={s.sample}><DayMark kind={kind} /></View>
+              <Text style={s.label}>{shifts[kind].legend}</Text>
             </View>
           ))}
+          {showBookmarks && (
+            <View style={[layout.row, s.key]}>
+              <View style={s.sample}><Bookmark color={palette.blue} fill={palette.blue} size={13} /></View>
+              <Text style={s.label}>Para trocar</Text>
+            </View>
+          )}
         </View>
       )}
     </View>
@@ -113,28 +135,28 @@ export function MonthCalendar({ days, selected, select, onMonthChange }: Calenda
 }
 
 const useStyles = createThemedStyles(palette => StyleSheet.create({
-  header: { marginBottom: 18, paddingHorizontal: 3, gap: 10 },
-  month: { flex: 1, color: palette.ink, fontFamily: font.heavy, letterSpacing: -0.8 },
-  year: { fontFamily: font.medium, color: palette.secondary },
-  arrow: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: palette.surface, borderWidth: 1, borderColor: palette.border },
+  calendar: { paddingHorizontal: 10, paddingTop: 9, paddingBottom: 16 },
+  wide: { paddingHorizontal: 18, paddingVertical: 16 },
+  header: { marginLeft: 10, marginBottom: 10 },
+  month: { flex: 1, color: palette.ink, ...font.bold, letterSpacing: -0.6 },
+  year: { ...font.regular },
+  arrow: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  pressedArrow: { backgroundColor: palette.accentSoft },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  weekday: { width: '14.2857%', textAlign: 'center', color: palette.subtle, fontSize: 10,
-    letterSpacing: 0.6, fontFamily: font.bold, marginBottom: 8 },
-  largeWeekday: { fontSize: 12, marginBottom: 12 },
-  cell: { width: '14.2857%', borderWidth: 1.5, borderColor: 'transparent', padding: 1.5, borderRadius: 15 },
-  selected: { borderColor: palette.coral },
-  tile: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 11 },
-  largeTile: { borderRadius: 13 },
-  number: { fontFamily: font.bold, letterSpacing: -0.35 },
-  swapped: { marginBottom: 10 },
-  swapMark: { position: 'absolute', bottom: '6%' },
-  dot: { position: 'absolute', width: 4, height: 4, bottom: '9%', borderRadius: 2 },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, paddingHorizontal: 4, paddingTop: 16,
-    marginTop: 14, marginBottom: 3, borderTopColor: palette.line, borderTopWidth: 1 },
-  wideLegend: { justifyContent: 'space-between', columnGap: 12, paddingTop: 20, marginTop: 18 },
-  key: { gap: 7 },
-  swatch: { width: 10, height: 10, borderRadius: 3 },
-  label: { fontSize: 12, fontFamily: font.semi, color: palette.secondary, flexShrink: 1 },
-  largeLabel: { fontSize: 13 },
+  weekday: { width: '14.2857%', textAlign: 'center', color: palette.secondary, fontSize: 11,
+    ...font.semi, letterSpacing: 0.3, marginBottom: 6 },
+  cell: { width: '14.2857%', alignItems: 'center', justifyContent: 'center' },
+  tile: { alignItems: 'center', justifyContent: 'center' },
+  number: { ...font.regular, fontVariant: ['tabular-nums'], letterSpacing: -0.5 },
+  bookmark: { position: 'absolute', top: -3, right: -4, padding: 1, backgroundColor: palette.surface, borderRadius: 5 },
+  indicator: { height: 11, alignItems: 'center', justifyContent: 'center' },
+  dash: { width: 15, height: 5, borderRadius: 3 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  pair: { flexDirection: 'row', gap: 3 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, paddingTop: 14, marginHorizontal: 6,
+    marginTop: 12, borderTopColor: palette.line, borderTopWidth: StyleSheet.hairlineWidth },
+  key: { width: '45%', gap: 6 },
+  first: { width: '55%' },
+  sample: { width: 17, alignItems: 'center' },
+  label: { ...font.regular, fontSize: 13, color: palette.secondary, flexShrink: 1, letterSpacing: -0.15 },
 }));
