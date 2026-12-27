@@ -39,9 +39,8 @@ const light = {
   mint: '#007B66',
   blueSoft: '#E6F1FF',
   blue: '#0066D6',
-  glass: 'rgba(255,255,255,0.78)',
-  edge: 'rgba(255,255,255,0.9)',
-  selection: 'rgba(75,75,99,0.10)',
+  // Translucent fill under the web tab bar's backdrop blur (opaque fallback lives in +html.tsx).
+  tabs: { glass: 'rgba(250,250,252,0.52)', ink: '#1C1F27', tint: '#D6432E' },
 };
 
 const dark: typeof light = {
@@ -66,9 +65,7 @@ const dark: typeof light = {
   mint: '#52DDC4',
   blueSoft: '#142F50',
   blue: '#63AEFF',
-  glass: 'rgba(40,40,45,0.74)',
-  edge: 'rgba(255,255,255,0.16)',
-  selection: 'rgba(245,245,255,0.13)',
+  tabs: { glass: 'rgba(36,36,40,0.5)', ink: '#F8F8FE', tint: '#FF9176' },
 };
 
 const shiftLabels = {
@@ -92,7 +89,7 @@ function createBrand(palette: typeof light, base: typeof DefaultTheme) {
   const layout = StyleSheet.create({
     page: { flex: 1, backgroundColor: palette.canvas },
     // The web tab bar floats over the content. Native tabs manage their own inset.
-    tabBody: { flexGrow: 1, paddingBottom: Platform.OS === 'web' ? 110 : 24 },
+    tabBody: { flexGrow: 1, paddingBottom: Platform.OS === 'web' ? 112 : 24 },
     card: { backgroundColor: palette.surface, borderRadius: 22, borderCurve: 'continuous' },
     row: { flexDirection: 'row', alignItems: 'center' },
     expand: { flex: 1 },

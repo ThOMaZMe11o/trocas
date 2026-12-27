@@ -2,6 +2,79 @@ import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html
 import type { PropsWithChildren } from 'react';
 
 import { preferencesKey, backgrounds } from '@/constants/appearance';
+import { tabs } from '@/constants/tabs';
+
+// A Liquid Glass tab bar in the style of iOS 26: a floating, frosted pill with a specular rim,
+// a lens that slides to the active tab, and a soft blur where content scrolls under it.
+const tabCount = tabs.length;
+const liquidGlassTabs = `
+  #trocas-scroll-edge {
+    height: calc(64px + var(--tab-inset));
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    -webkit-mask-image: linear-gradient(transparent, #000 70%);
+    mask-image: linear-gradient(transparent, #000 70%);
+  }
+  #trocas-tabs {
+    bottom: var(--tab-inset);
+    isolation: isolate;
+    -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+    backdrop-filter: blur(14px) saturate(190%) brightness(1.06);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255,255,255,0.95),
+      inset 0 -1px 1px rgba(255,255,255,0.45),
+      inset 0 0 0 0.5px rgba(255,255,255,0.6),
+      0 0 0 0.5px rgba(0,0,0,0.06),
+      0 10px 30px rgba(0,0,0,0.14),
+      0 2px 6px rgba(0,0,0,0.06);
+  }
+  /* Specular sheen across the top half of the glass. */
+  #trocas-tabs::before {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+    background: linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0.06) 48%, rgba(255,255,255,0) 52%, rgba(255,255,255,0.12));
+  }
+  #trocas-tab-lens {
+    width: calc((100% - 10px) / ${tabCount});
+    background: rgba(120,120,128,0.13);
+    box-shadow: inset 0 1px 0.5px rgba(255,255,255,0.7), inset 0 -0.5px 0.5px rgba(0,0,0,0.04);
+    transition: transform 460ms cubic-bezier(0.32, 1.32, 0.5, 1), scale 220ms ease;
+  }
+  #trocas-tabs:has([role="tab"]:active) #trocas-tab-lens { scale: 1.06; }
+  #trocas-tabs [role="tab"] { -webkit-tap-highlight-color: transparent; outline-offset: -3px; }
+  #trocas-tabs [role="tab"] svg { transition: transform 200ms cubic-bezier(0.3, 1.4, 0.5, 1); }
+  #trocas-tabs [role="tab"]:active svg { transform: scale(0.86); }
+
+  :root[data-theme="dark"] #trocas-tabs {
+    -webkit-backdrop-filter: blur(14px) saturate(170%) brightness(0.92);
+    backdrop-filter: blur(14px) saturate(170%) brightness(0.92);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255,255,255,0.24),
+      inset 0 -1px 1px rgba(255,255,255,0.08),
+      inset 0 0 0 0.5px rgba(255,255,255,0.14),
+      0 10px 30px rgba(0,0,0,0.45),
+      0 2px 6px rgba(0,0,0,0.3);
+  }
+  :root[data-theme="dark"] #trocas-tabs::before {
+    background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.02) 48%, rgba(255,255,255,0) 52%, rgba(255,255,255,0.04));
+  }
+  :root[data-theme="dark"] #trocas-tab-lens {
+    background: rgba(255,255,255,0.12);
+    box-shadow: inset 0 1px 0.5px rgba(255,255,255,0.22);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    #trocas-tabs { background-color: rgba(250,250,252,0.94) !important; }
+    :root[data-theme="dark"] #trocas-tabs { background-color: rgba(36,36,40,0.94) !important; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    #trocas-scroll-edge { display: none; }
+    #trocas-tabs { background-color: #FFFFFF !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    :root[data-theme="dark"] #trocas-tabs { background-color: #2C2C2E !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #trocas-tab-lens, #trocas-tabs [role="tab"] svg { transition: none; }
+  }
+`;
 
 // Home Screen web apps use the page background to tint the iPhone status bar.
 const pageColors = `
@@ -11,24 +84,7 @@ const pageColors = `
   :root { --tab-inset: max(12px, env(safe-area-inset-bottom, 0px)); }
   #root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); }
   #trocas-editor-toolbar { margin-top: env(safe-area-inset-top, 0px); }
-  #trocas-scroll-edge {
-    height: calc(86px + var(--tab-inset));
-    -webkit-mask-image: linear-gradient(transparent, #000b 44%, #000);
-    mask-image: linear-gradient(transparent, #000b 44%, #000);
-  }
-  #trocas-tabs {
-    bottom: var(--tab-inset);
-    -webkit-backdrop-filter: saturate(175%) blur(22px);
-    backdrop-filter: saturate(175%) blur(22px);
-  }
-  #trocas-tabs [role="tab"] { transition: background-color 160ms ease; }
-  @media (prefers-reduced-motion: reduce) {
-    #trocas-tabs [role="tab"] { transition: none; }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    #trocas-tabs { background-color: #fff; }
-    :root[data-theme="dark"] #trocas-tabs { background-color: #28282c; }
-  }
+${liquidGlassTabs}
 `;
 
 // Match the saved preference on the first paint, even if it overrides iOS.
